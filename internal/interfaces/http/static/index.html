@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Service</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 200px;
+            font-family: monospace;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #result, #createResult {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .error {
+            color: #dc3545;
+        }
+        .success {
+            color: #28a745;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 4px 4px 0 0;
+            margin-right: 5px;
+            background-color: #f8f9fa;
+        }
+        .tab.active {
+            background-color: white;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>Order Service</h1>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('getTab')">Get Order</div>
+        <div class="tab" onclick="switchTab('createTab')">Create Order</div>
+    </div>
+    
+    <div id="getTab" class="tab-content active">
+        <div class="container">
+            <h2>Get Order by ID</h2>
+            <div class="input-group">
+                <input type="text" id="orderId" placeholder="Enter Order ID">
+                <button onclick="getOrder()">Get Order</button>
+            </div>
+            <div id="result">Enter an order ID and click "Get Order"</div>
+        </div>
+    </div>
+    
+    <div id="createTab" class="tab-content">
+        <div class="container">
+            <h2>Create New Order</h2>
+            <div class="input-group">
+                <textarea id="orderJson" placeholder='Paste order JSON here'>
+{
+  "order_uid": "b563feb7b2b84b6test",
+  "track_number": "WBILMTESTTRACK",
+  "entry": "WBIL",
+  "delivery": {
+    "name": "Test Testov",
+    "phone": "89161245544",
+    "zip": "263909",
+    "city": "Kiryat Mozkin",
+    "address": "Ploshad Mira 15",
+    "region": "Kraiot",
+    "email": "test@gmail.com"
+  },
+  "payment": {
+    "transaction": "b563feb7b2b84b6test",
+    "request_id": "awe",
+    "currency": "USD",
+    "provider": "VISA",
+    "amount": 1817,
+    "payment_dt": 1637907727,
+    "bank": "alpha",
+    "delivery_cost": 1500,
+    "goods_total": 317,
+    "custom_fee": 0
+  },
+  "items": [
+    {
+      "chrt_id": 9934930,
+      "track_number": "WBILMTESTTRACK",
+      "price": 453,
+      "rid": "ab4219087a764ae0btest",
+      "name": "Mascaras",
+      "sale": 30,
+      "size": "1",
+      "total_price": 317,
+      "nm_id": 2389212,
+      "brand": "Vivienne Sabo",
+      "status": 202
+    }
+  ],
+  "locale": "en",
+  "internal_signature": "",
+  "customer_id": "test",
+  "delivery_service": "meest",
+  "shardkey": "9",
+  "sm_id": 99,
+  "date_created": "2021-11-26T06:22:19Z",
+  "oof_shard": "1"
+}</textarea>
+            </div>
+            <button onclick="createOrder()">Create Order</button>
+            <div id="createResult">Click "Create Order" to send the order to the queue</div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        async function getOrder() {
+            const orderId = document.getElementById('orderId').value;
+            const resultDiv = document.getElementById('result');
+            
+            if (!orderId) {
+                resultDiv.innerHTML = '<span class="error">Please enter an order ID</span>';
+                return;
+            }
+
+            resultDiv.textContent = 'Loading...';
+
+            try {
+                const response = await fetch(`/order?id=${orderId}`);
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Order not found');
+                    }
+                    throw new Error(`Server error: ${response.status}`);
+                }
+                const order = await response.json();
+                resultDiv.textContent = JSON.stringify(order, null, 2);
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+            }
+        }
+
+        async function createOrder() {
+            const orderJson = document.getElementById('orderJson').value;
+            const resultDiv = document.getElementById('createResult');
+            
+            if (!orderJson) {
+                resultDiv.innerHTML = '<span class="error">Please enter order JSON</span>';
+                return;
+            }
+
+            resultDiv.textContent = 'Sending...';
+
+            try {
+                const response = await fetch('/order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: orderJson,
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Server error: ${response.status} - ${errorText}`);
+                }
+                
+                const result = await response.json();
+                resultDiv.innerHTML = `<span class="success">${result.message}</span>\nOrder UID: ${result.order_uid}`;
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+            }
+        }
+
+        // Allow pressing Enter to submit in get order form
+        document.getElementById('orderId').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                getOrder();
+            }
+        });
+    </script>
+</body>
+</html>
