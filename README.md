@@ -43,5 +43,9 @@
 
 1. Клонируйте репозиторий:
 ```bash
-git clone 
-cd order-service
+git clone go_post
+```
+2. Запустите docker compose:
+```bash
+docker-compose up -d
+```
